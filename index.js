@@ -28,6 +28,7 @@ bot.onText(/\/start/, (msg) => {
                     ['/weather Berlin'],
                     ['/weather London'],
                     ['/forecast Berlin'],
+                    ['/time Tokyo'],
                     ['/help']
                 ],
                 resize_keyboard: true
@@ -46,6 +47,7 @@ bot.onText(/\/help/, (msg) => {
 
 /weather Город — текущая погода
 /forecast Город — прогноз на 5 дней
+/time Город — время в городе
 /history — история запросов
 /about — информация о боте
 /help — помощь`
@@ -105,34 +107,34 @@ bot.onText(/\/weather (.+)/, async (msg, match) => {
 
         const response = await axios.get(url);
 
-        const temp = response.data.main.temp;
-
         const weatherMain =
-    response.data.weather[0].main;
+            response.data.weather[0].main;
 
         const description =
-    response.data.weather[0].description;
+            response.data.weather[0].description;
+
+        const temp = response.data.main.temp;
 
         let emoji = '🌍';
 
-if (weatherMain === 'Clear') {
-    emoji = '☀️';
-}
-else if (weatherMain === 'Clouds') {
-    emoji = '☁️';
-}
-else if (
-    weatherMain === 'Rain' ||
-    weatherMain === 'Drizzle'
-) {
-    emoji = '🌧';
-}
-else if (weatherMain === 'Snow') {
-    emoji = '❄️';
-}
-else if (weatherMain === 'Thunderstorm') {
-    emoji = '⛈';
-}
+        if (weatherMain === 'Clear') {
+            emoji = '☀️';
+        }
+        else if (weatherMain === 'Clouds') {
+            emoji = '☁️';
+        }
+        else if (
+            weatherMain === 'Rain' ||
+            weatherMain === 'Drizzle'
+        ) {
+            emoji = '🌧';
+        }
+        else if (weatherMain === 'Snow') {
+            emoji = '❄️';
+        }
+        else if (weatherMain === 'Thunderstorm') {
+            emoji = '⛈';
+        }
 
         bot.sendMessage(
             msg.chat.id,
@@ -187,6 +189,45 @@ bot.onText(/\/forecast (.+)/, async (msg, match) => {
         bot.sendMessage(
             msg.chat.id,
             '❌ Ошибка прогноза.'
+        );
+    }
+});
+
+// ---------------- TIME ----------------
+
+bot.onText(/\/time (.+)/, async (msg, match) => {
+
+    const city = match[1];
+
+    try {
+
+        const url =
+            `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${weatherKey}`;
+
+        const response = await axios.get(url);
+
+        const timezone = response.data.timezone;
+
+        const localTime =
+            new Date(Date.now() + timezone * 1000);
+
+        const time =
+            localTime.toUTCString().split(' ')[4];
+
+        bot.sendMessage(
+            msg.chat.id,
+            `🕒 Время в городе ${city}
+
+⏰ ${time}`
+        );
+
+    } catch (error) {
+
+        console.log(error.response?.data || error.message);
+
+        bot.sendMessage(
+            msg.chat.id,
+            '❌ Город не найден.'
         );
     }
 });
